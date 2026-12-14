@@ -1006,19 +1006,47 @@
 
   let mouseX = 0, mouseY = 0;
   let cursorX = 0, cursorY = 0;
+  let lastX = 0, lastY = 0;
+
   let scaleX = 1, scaleY = 1;
+  let targetScaleX = 1, targetScaleY = 1;
+
+  let lastMove = 0;
   let started = false;
 
   document.addEventListener("pointermove", e => {
+    if (!started) {
+      mouseX = cursorX = lastX = e.clientX;
+      mouseY = cursorY = lastY = e.clientY;
+      cursor.style.opacity = "1";
+      started = true;
+      return;
+    }
+
     mouseX = e.clientX;
     mouseY = e.clientY;
 
-    if (!started) {
-      cursorX = mouseX;
-      cursorY = mouseY;
-      cursor.style.opacity = "1";
-      started = true;
-    }
+    const dx = mouseX - lastX;
+    const dy = mouseY - lastY;
+
+    lastX = mouseX;
+    lastY = mouseY;
+    lastMove = performance.now();
+
+    const ax = Math.abs(dx);
+    const ay = Math.abs(dy);
+    const total = ax + ay + 0.001;
+
+    const horizontal = ax / total;
+    const vertical = ay / total;
+
+    const speed = Math.min(Math.hypot(dx, dy) / 10, 1);
+
+    targetScaleX =
+      1 + speed * (0.16 * horizontal - 0.07 * vertical);
+
+    targetScaleY =
+      1 + speed * (0.16 * vertical - 0.07 * horizontal);
   });
 
   document.addEventListener("mouseleave", () => {
@@ -1028,25 +1056,21 @@
 
   function animate() {
     if (started) {
-      const gapX = mouseX - cursorX;
-      const gapY = mouseY - cursorY;
-      const distance = Math.hypot(gapX, gapY);
+      const now = performance.now();
 
-      /* soft follow, but catches up quickly on large movements */
-      const follow = Math.min(0.58, 0.34 + distance * 0.012);
+      /* subtle positional softness */
+      cursorX += (mouseX - cursorX) * 0.62;
+      cursorY += (mouseY - cursorY) * 0.62;
 
-      cursorX += gapX * follow;
-      cursorY += gapY * follow;
+      /* return to original drop shape when movement stops */
+      if (now - lastMove > 45) {
+        targetScaleX = 1;
+        targetScaleY = 1;
+      }
 
-      /* deformation comes from the distance between drop and pointer */
-      const pullX = Math.min(Math.abs(gapX) * 0.009, 0.085);
-      const pullY = Math.min(Math.abs(gapY) * 0.009, 0.085);
-
-      const targetX = 1 + pullX - pullY * 0.22;
-      const targetY = 1 + pullY - pullX * 0.22;
-
-      scaleX += (targetX - scaleX) * 0.24;
-      scaleY += (targetY - scaleY) * 0.24;
+      /* smooth deformation */
+      scaleX += (targetScaleX - scaleX) * 0.28;
+      scaleY += (targetScaleY - scaleY) * 0.28;
 
       cursor.style.transform =
         `translate3d(${cursorX - 16}px, ${cursorY - 16}px, 0)`;
@@ -1061,7 +1085,7 @@
   requestAnimationFrame(animate);
 })();
 </script>
-
+ 
 </body>
 
 </html>
