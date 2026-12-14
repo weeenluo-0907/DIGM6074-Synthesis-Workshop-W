@@ -1006,58 +1006,51 @@
   if (!cursor || !shape) return;
 
   let mouseX = 0, mouseY = 0;
-  let cursorX = 0, cursorY = 0;
   let lastX = 0, lastY = 0;
+  let lastTime = performance.now();
+
+  let rawVX = 0, rawVY = 0;
+  let smoothVX = 0, smoothVY = 0;
 
   let scaleX = 1, scaleY = 1;
-  let targetScaleX = 1, targetScaleY = 1;
-
   let lastMove = 0;
-  let lastTime = performance.now();
   let started = false;
 
   document.addEventListener("pointermove", e => {
-  const now = performance.now();
+    const now = performance.now();
 
-  if (!started) {
-    mouseX = cursorX = lastX = e.clientX;
-    mouseY = cursorY = lastY = e.clientY;
+    if (!started) {
+      mouseX = lastX = e.clientX;
+      mouseY = lastY = e.clientY;
+
+      rawVX = rawVY = 0;
+      smoothVX = smoothVY = 0;
+      scaleX = scaleY = 1;
+
+      lastTime = now;
+      lastMove = now;
+
+      cursor.style.opacity = "1";
+      shape.style.transform = "scale(1, 1)";
+
+      started = true;
+      return;
+    }
+
+    mouseX = e.clientX;
+    mouseY = e.clientY;
+
+    const dt = Math.max(8, Math.min(now - lastTime, 40));
+    const norm = 16.67 / dt;
+
+    rawVX = (mouseX - lastX) * norm;
+    rawVY = (mouseY - lastY) * norm;
+
+    lastX = mouseX;
+    lastY = mouseY;
     lastTime = now;
     lastMove = now;
-    cursor.style.opacity = "1";
-    started = true;
-    return;
-  }
-
-  mouseX = e.clientX;
-  mouseY = e.clientY;
-
-  const dt = Math.max(8, Math.min(now - lastTime, 40));
-  const norm = 16.67 / dt;
-
-  const dx = (mouseX - lastX) * norm;
-  const dy = (mouseY - lastY) * norm;
-
-  lastX = mouseX;
-  lastY = mouseY;
-  lastTime = now;
-  lastMove = now;
-
-  const ax = Math.abs(dx);
-  const ay = Math.abs(dy);
-  const total = ax + ay + 0.001;
-
-  const horizontal = ax / total;
-  const vertical = ay / total;
-
-  const speed = Math.min(Math.hypot(dx, dy) / 6, 1);
-
-  targetScaleX =
-    1 + speed * (0.16 * horizontal - 0.07 * vertical);
-
-  targetScaleY =
-    1 + speed * (0.16 * vertical - 0.07 * horizontal);
-});
+  });
 
   document.addEventListener("mouseleave", () => {
     cursor.style.opacity = "0";
@@ -1068,23 +1061,44 @@
     if (started) {
       const now = performance.now();
 
-      /* subtle positional softness */
-      cursorX += (mouseX - cursorX) * 0.62;
-      cursorY += (mouseY - cursorY) * 0.62;
-
-      /* return to original drop shape when movement stops */
-      if (now - lastMove > 45) {
-        targetScaleX = 1;
-        targetScaleY = 1;
+      /* movement energy fades naturally */
+      if (now - lastMove > 20) {
+        rawVX *= 0.80;
+        rawVY *= 0.80;
       }
 
-      /* smooth deformation */
-      scaleX += (targetScaleX - scaleX) * 0.28;
-      scaleY += (targetScaleY - scaleY) * 0.28;
+      /* smooth noisy pointer movement */
+      smoothVX += (rawVX - smoothVX) * 0.22;
+      smoothVY += (rawVY - smoothVY) * 0.22;
 
+      const ax = Math.abs(smoothVX);
+      const ay = Math.abs(smoothVY);
+      const total = ax + ay + 0.001;
+
+      const horizontal = ax / total;
+      const vertical = ay / total;
+
+      /* speed controls deformation amount */
+      const amount = Math.min(
+        Math.hypot(smoothVX, smoothVY) * 0.018,
+        0.12
+      );
+
+      const targetScaleX =
+        1 + amount * (0.85 * horizontal - 0.35 * vertical);
+
+      const targetScaleY =
+        1 + amount * (0.85 * vertical - 0.35 * horizontal);
+
+      /* shape follows the target softly */
+      scaleX += (targetScaleX - scaleX) * 0.25;
+      scaleY += (targetScaleY - scaleY) * 0.25;
+
+      /* position stays attached to the real pointer */
       cursor.style.transform =
-        `translate3d(${cursorX - 16}px, ${cursorY - 16}px, 0)`;
+        `translate3d(${mouseX - 16}px, ${mouseY - 16}px, 0)`;
 
+      /* only the drop body deforms */
       shape.style.transform =
         `scale(${scaleX}, ${scaleY})`;
     }
