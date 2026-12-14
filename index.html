@@ -1004,75 +1004,56 @@
   const shape = cursor?.querySelector(".fluid-shape");
   if (!cursor || !shape) return;
 
-  let x = innerWidth / 2, y = innerHeight / 2;
-  let lastX = x, lastY = y, lastTime = performance.now();
-  let vx = 0, vy = 0, smoothVX = 0, smoothVY = 0;
+  let mouseX = 0, mouseY = 0;
+  let cursorX = 0, cursorY = 0;
   let scaleX = 1, scaleY = 1;
-  let springX = 0, springY = 0;
-  let lastMove = performance.now();
-  let visible = false;
+  let started = false;
 
   document.addEventListener("pointermove", e => {
-    const now = performance.now();
-    const dt = Math.max(8, Math.min(now - lastTime, 40));
-    const norm = 16.67 / dt;
+    mouseX = e.clientX;
+    mouseY = e.clientY;
 
-    x = e.clientX;
-    y = e.clientY;
-
-    vx = (x - lastX) * norm;
-    vy = (y - lastY) * norm;
-
-    lastX = x;
-    lastY = y;
-    lastTime = now;
-    lastMove = now;
-
-    cursor.style.opacity = "1";
-    visible = true;
+    if (!started) {
+      cursorX = mouseX;
+      cursorY = mouseY;
+      cursor.style.opacity = "1";
+      started = true;
+    }
   });
 
   document.addEventListener("mouseleave", () => {
     cursor.style.opacity = "0";
-    visible = false;
+    started = false;
   });
 
   function animate() {
-    const now = performance.now();
+    if (started) {
+      const gapX = mouseX - cursorX;
+      const gapY = mouseY - cursorY;
+      const distance = Math.hypot(gapX, gapY);
 
-    if (now - lastMove > 28) {
-      vx *= 0.68;
-      vy *= 0.68;
+      /* soft follow, but catches up quickly on large movements */
+      const follow = Math.min(0.58, 0.34 + distance * 0.012);
+
+      cursorX += gapX * follow;
+      cursorY += gapY * follow;
+
+      /* deformation comes from the distance between drop and pointer */
+      const pullX = Math.min(Math.abs(gapX) * 0.009, 0.085);
+      const pullY = Math.min(Math.abs(gapY) * 0.009, 0.085);
+
+      const targetX = 1 + pullX - pullY * 0.22;
+      const targetY = 1 + pullY - pullX * 0.22;
+
+      scaleX += (targetX - scaleX) * 0.24;
+      scaleY += (targetY - scaleY) * 0.24;
+
+      cursor.style.transform =
+        `translate3d(${cursorX - 16}px, ${cursorY - 16}px, 0)`;
+
+      shape.style.transform =
+        `scale(${scaleX}, ${scaleY})`;
     }
-
-    smoothVX += (vx - smoothVX) * 0.24;
-    smoothVY += (vy - smoothVY) * 0.24;
-
-    const speed = Math.hypot(smoothVX, smoothVY);
-    const amount = Math.min(Math.max(speed - 0.6, 0) * 0.014, 0.105);
-
-    const ax = Math.abs(smoothVX);
-    const ay = Math.abs(smoothVY);
-    const bias = (ax - ay) / (ax + ay + 0.001);
-
-    const base = 1 + amount * 0.12;
-    const targetX = base + amount * 0.78 * bias;
-    const targetY = base - amount * 0.78 * bias;
-
-    springX += (targetX - scaleX) * 0.18;
-    springY += (targetY - scaleY) * 0.18;
-
-    springX *= 0.72;
-    springY *= 0.72;
-
-    scaleX += springX;
-    scaleY += springY;
-
-    cursor.style.transform =
-      `translate3d(${x - 16}px, ${y - 16}px, 0)`;
-
-    shape.style.transform =
-      `scale(${scaleX}, ${scaleY})`;
 
     requestAnimationFrame(animate);
   }
