@@ -1012,42 +1012,51 @@
   let targetScaleX = 1, targetScaleY = 1;
 
   let lastMove = 0;
+  let lastTime = performance.now();
   let started = false;
 
   document.addEventListener("pointermove", e => {
-    if (!started) {
-      mouseX = cursorX = lastX = e.clientX;
-      mouseY = cursorY = lastY = e.clientY;
-      cursor.style.opacity = "1";
-      started = true;
-      return;
-    }
+  const now = performance.now();
 
-    mouseX = e.clientX;
-    mouseY = e.clientY;
+  if (!started) {
+    mouseX = cursorX = lastX = e.clientX;
+    mouseY = cursorY = lastY = e.clientY;
+    lastTime = now;
+    lastMove = now;
+    cursor.style.opacity = "1";
+    started = true;
+    return;
+  }
 
-    const dx = mouseX - lastX;
-    const dy = mouseY - lastY;
+  mouseX = e.clientX;
+  mouseY = e.clientY;
 
-    lastX = mouseX;
-    lastY = mouseY;
-    lastMove = performance.now();
+  const dt = Math.max(8, Math.min(now - lastTime, 40));
+  const norm = 16.67 / dt;
 
-    const ax = Math.abs(dx);
-    const ay = Math.abs(dy);
-    const total = ax + ay + 0.001;
+  const dx = (mouseX - lastX) * norm;
+  const dy = (mouseY - lastY) * norm;
 
-    const horizontal = ax / total;
-    const vertical = ay / total;
+  lastX = mouseX;
+  lastY = mouseY;
+  lastTime = now;
+  lastMove = now;
 
-    const speed = Math.min(Math.hypot(dx, dy) / 10, 1);
+  const ax = Math.abs(dx);
+  const ay = Math.abs(dy);
+  const total = ax + ay + 0.001;
 
-    targetScaleX =
-      1 + speed * (0.16 * horizontal - 0.07 * vertical);
+  const horizontal = ax / total;
+  const vertical = ay / total;
 
-    targetScaleY =
-      1 + speed * (0.16 * vertical - 0.07 * horizontal);
-  });
+  const speed = Math.min(Math.hypot(dx, dy) / 6, 1);
+
+  targetScaleX =
+    1 + speed * (0.16 * horizontal - 0.07 * vertical);
+
+  targetScaleY =
+    1 + speed * (0.16 * vertical - 0.07 * horizontal);
+});
 
   document.addEventListener("mouseleave", () => {
     cursor.style.opacity = "0";
