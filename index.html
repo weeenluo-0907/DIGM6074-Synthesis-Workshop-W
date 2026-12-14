@@ -340,136 +340,176 @@
       }
     }
 
+/* ---------- FLUID CURSOR ---------- */
 
-    /* ---------- FLUID CURSOR ---------- */
+#fluid-cursor {
+  display: none;
+}
 
-    @media (pointer: fine) {
+@media (pointer: fine) and (prefers-reduced-motion: no-preference) {
 
-      html,
-      body,
-      a,
-      button,
-      nav a,
-      .item-link,
-      h1,
-      h2,
-      .site-name {
-        cursor: none !important;
-      }
+  html,
+  body,
+  a,
+  button,
+  nav a,
+  .item-link,
+  h1,
+  h2,
+  .site-name {
+    cursor: none !important;
+  }
 
-      #fluid-cursor {
-        position: fixed;
-        left: 0;
-        top: 0;
+  #fluid-cursor {
+    display: block;
 
-        width: 32px;
-        height: 32px;
+    position: fixed;
+    left: 0;
+    top: 0;
 
-        pointer-events: none;
-        z-index: 99999;
+    width: 32px;
+    height: 32px;
 
-        opacity: 0;
+    pointer-events: none;
+    z-index: 99999;
 
-        transform-origin: center;
-        will-change: transform;
-      }
+    opacity: 0;
 
-      #fluid-cursor img {
-        display: block;
-        width: 100%;
-        height: 100%;
-        user-select: none;
-        -webkit-user-drag: none;
-      }
+    will-change: transform;
+  }
 
-      .cursor-droplet {
-        position: fixed;
 
-        width: 5px;
-        height: 5px;
+  .fluid-shape {
+    position: relative;
 
-        border-radius: 50%;
-        background: #3FA7F5;
+    width: 32px;
+    height: 32px;
 
-        pointer-events: none;
-        z-index: 99998;
+    transform-origin: 50% 50%;
 
-        opacity: 0.5;
+    will-change: transform;
 
-        transform: translate(-50%, -50%);
+    --tail-opacity: 0;
+    --tail-opacity-small: 0;
+    --tail-distance: 0px;
+    --tail-distance-small: 0px;
+  }
 
-        animation: dropletFade 420ms ease-out forwards;
-      }
 
-      @keyframes dropletFade {
+  .fluid-shape img {
+    position: relative;
+    z-index: 2;
 
-        0% {
-          opacity: 0.5;
-          transform:
-            translate(-50%, -50%)
-            scale(1);
-        }
+    display: block;
 
-        100% {
-          opacity: 0;
-          transform:
-            translate(-50%, 8px)
-            scale(0.35);
-        }
-      }
+    width: 32px;
+    height: 32px;
 
-      .cursor-ripple {
-        position: fixed;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
 
-        width: 8px;
-        height: 8px;
 
-        border:
-          1.5px solid rgba(63, 167, 245, 0.65);
+  /* soft viscous tail */
 
-        border-radius: 50%;
+  .fluid-shape::before,
+  .fluid-shape::after {
+    content: "";
 
-        pointer-events: none;
-        z-index: 99997;
+    position: absolute;
+    left: 50%;
 
-        transform: translate(-50%, -50%);
+    border-radius: 50%;
 
-        animation:
-          cursorRipple 420ms ease-out forwards;
-      }
+    background: #3FA7F5;
 
-      @keyframes cursorRipple {
+    pointer-events: none;
 
-        0% {
-          width: 8px;
-          height: 8px;
-          opacity: 0.7;
-        }
+    z-index: 1;
+  }
 
-        100% {
-          width: 42px;
-          height: 42px;
-          opacity: 0;
-        }
-      }
+
+  .fluid-shape::before {
+    width: 5px;
+    height: 5px;
+
+    top: 22px;
+
+    opacity: var(--tail-opacity);
+
+    transform:
+      translate(
+        -50%,
+        var(--tail-distance)
+      );
+  }
+
+
+  .fluid-shape::after {
+    width: 3px;
+    height: 3px;
+
+    top: 24px;
+
+    opacity: var(--tail-opacity-small);
+
+    transform:
+      translate(
+        -50%,
+        var(--tail-distance-small)
+      );
+  }
+
+
+  /* click ripple */
+
+  .cursor-ripple {
+    position: fixed;
+
+    width: 10px;
+    height: 10px;
+
+    border:
+      1.25px solid rgba(63, 167, 245, 0.55);
+
+    border-radius: 50%;
+
+    pointer-events: none;
+
+    z-index: 99997;
+
+    transform:
+      translate(-50%, -50%)
+      scale(1);
+
+    animation:
+      softRipple 520ms
+      cubic-bezier(0.2, 0.7, 0.2, 1)
+      forwards;
+  }
+
+
+  @keyframes softRipple {
+
+    0% {
+      opacity: 0.65;
+
+      transform:
+        translate(-50%, -50%)
+        scale(0.8);
     }
 
-    @media (pointer: coarse) {
+    100% {
+      opacity: 0;
 
-      #fluid-cursor {
-        display: none;
-      }
+      transform:
+        translate(-50%, -50%)
+        scale(4.2);
     }
-
-    @media (prefers-reduced-motion: reduce) {
-      #fluid-cursor {
-        display: none;
-      }
-    }
-
-  </style>
-</head>
-
+  }
+}
+</style>
+</head>  
 
 <body>
 
@@ -1063,226 +1103,134 @@
 
     </footer>
 
-    </div>
+  </div>
 
 
   <!-- ---------- FLUID CURSOR ---------- -->
 
   <div id="fluid-cursor" aria-hidden="true">
-    <img src="assets/cursors/drop.svg" alt="">
+    <div class="fluid-shape">
+      <img src="assets/cursors/drop.svg" alt="">
+    </div>
   </div>
 
 
-  <script>
-    (() => {
+<script>
+(() => {
+  const fine = matchMedia("(pointer: fine)").matches;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!fine || reduced) return;
+
+  const cursor = document.getElementById("fluid-cursor");
+  const shape = cursor?.querySelector(".fluid-shape");
+  if (!cursor || !shape) return;
+
+  let mouseX = innerWidth / 2, mouseY = innerHeight / 2;
+  let cursorX = mouseX, cursorY = mouseY;
+  let rawVX = 0, rawVY = 0, smoothVX = 0, smoothVY = 0;
+  let lastX = mouseX, lastY = mouseY;
+  let lastPointerTime = performance.now(), lastMoveTime = performance.now();
+  let angle = 0, targetAngle = 0, visible = false;
+  let previousFrame = performance.now();
+
+  document.addEventListener("pointermove", e => {
+    mouseX = e.clientX;
+    mouseY = e.clientY;
+
+    const now = e.timeStamp || performance.now();
+    const dt = Math.max(8, Math.min(now - lastPointerTime, 40));
+    const norm = 16.67 / dt;
+
+    rawVX = (mouseX - lastX) * norm;
+    rawVY = (mouseY - lastY) * norm;
+
+    lastX = mouseX;
+    lastY = mouseY;
+    lastPointerTime = now;
+    lastMoveTime = performance.now();
+
+    if (!visible) {
+      cursorX = mouseX;
+      cursorY = mouseY;
+      cursor.style.opacity = "1";
+      visible = true;
+    }
+  });
+
+  document.addEventListener("mouseleave", () => {
+    cursor.style.opacity = "0";
+    visible = false;
+  });
+
+  document.addEventListener("mouseenter", () => {
+    cursor.style.opacity = "1";
+  });
+
+  document.addEventListener("pointerdown", e => {
+    const ripple = document.createElement("span");
+    ripple.className = "cursor-ripple";
+    ripple.style.left = e.clientX + "px";
+    ripple.style.top = e.clientY + "px";
+    document.body.appendChild(ripple);
+    ripple.addEventListener("animationend", () => ripple.remove());
+  });
+
+  function smoothAngle(current, target, amount) {
+    let diff = target - current;
+    diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+    return current + diff * amount;
+  }
+
+  function animate(now) {
+    const delta = Math.min((now - previousFrame) / 1000, 0.05);
+    previousFrame = now;
+
+    const follow = 1 - Math.exp(-20 * delta);
+    cursorX += (mouseX - cursorX) * follow;
+    cursorY += (mouseY - cursorY) * follow;
+
+    if (now - lastMoveTime > 22) {
+      rawVX *= 0.78;
+      rawVY *= 0.78;
+    }
+
+    smoothVX += (rawVX - smoothVX) * 0.16;
+    smoothVY += (rawVY - smoothVY) * 0.16;
+
+    const speed = Math.hypot(smoothVX, smoothVY);
+
+    if (speed > 2) {
+      targetAngle = Math.atan2(smoothVY, smoothVX) + Math.PI / 2;
+    } else if (speed < 0.35) {
+      targetAngle = 0;
+    }
+
+    angle = smoothAngle(angle, targetAngle, 0.10);
+
+    const activeSpeed = Math.max(0, speed - 1.5);
+    const stretch = Math.min(activeSpeed * 0.016, 0.18);
+    const scaleX = 1 - stretch * 0.22;
+    const scaleY = 1 + stretch;
+
+    const tail = Math.max(0, Math.min((speed - 4) / 11, 1));
+
+    shape.style.setProperty("--tail-opacity", tail * 0.38);
+    shape.style.setProperty("--tail-opacity-small", tail * 0.22);
+    shape.style.setProperty("--tail-distance", (1 + tail * 7) + "px");
+    shape.style.setProperty("--tail-distance-small", (3 + tail * 11) + "px");
 
-      const finePointer =
-        window.matchMedia("(pointer: fine)").matches;
+    cursor.style.transform =
+      `translate3d(${cursorX - 16}px, ${cursorY - 16}px, 0)`;
 
-      const reducedMotion =
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    shape.style.transform =
+      `rotate(${angle}rad) scale(${scaleX}, ${scaleY})`;
 
-      if (!finePointer || reducedMotion) return;
+    requestAnimationFrame(animate);
+  }
 
-
-      const cursor =
-        document.getElementById("fluid-cursor");
-
-      if (!cursor) return;
-
-
-      let mouseX = window.innerWidth / 2;
-      let mouseY = window.innerHeight / 2;
-
-      let cursorX = mouseX;
-      let cursorY = mouseY;
-
-      let previousX = mouseX;
-      let previousY = mouseY;
-
-      let lastDropletTime = 0;
-      let visible = false;
-
-
-      /* ---------- POINTER MOVEMENT ---------- */
-
-      document.addEventListener("pointermove", (event) => {
-
-        mouseX = event.clientX;
-        mouseY = event.clientY;
-
-        if (!visible) {
-          cursorX = mouseX;
-          cursorY = mouseY;
-
-          cursor.style.opacity = "1";
-          visible = true;
-        }
-      });
-
-
-      document.addEventListener("mouseleave", () => {
-        cursor.style.opacity = "0";
-        visible = false;
-      });
-
-
-      document.addEventListener("mouseenter", () => {
-        cursor.style.opacity = "1";
-      });
-
-
-      /* ---------- SMALL DROPLETS ---------- */
-
-      function createDroplet(x, y, speed) {
-
-        const now = performance.now();
-
-        if (speed < 8) return;
-        if (now - lastDropletTime < 90) return;
-
-        lastDropletTime = now;
-
-
-        const droplet =
-          document.createElement("span");
-
-        droplet.className = "cursor-droplet";
-
-
-        const size =
-          3 + Math.min(speed * 0.1, 3);
-
-
-        droplet.style.width = size + "px";
-        droplet.style.height = size + "px";
-
-        droplet.style.left = x + "px";
-        droplet.style.top = y + "px";
-
-
-        document.body.appendChild(droplet);
-
-
-        droplet.addEventListener(
-          "animationend",
-          () => droplet.remove()
-        );
-      }
-
-
-      /* ---------- CLICK RIPPLE ---------- */
-
-      document.addEventListener("pointerdown", (event) => {
-
-        const ripple =
-          document.createElement("span");
-
-        ripple.className = "cursor-ripple";
-
-        ripple.style.left =
-          event.clientX + "px";
-
-        ripple.style.top =
-          event.clientY + "px";
-
-
-        document.body.appendChild(ripple);
-
-
-        ripple.addEventListener(
-          "animationend",
-          () => ripple.remove()
-        );
-      });
-
-
-      /* ---------- FLUID ANIMATION ---------- */
-
-      function animate() {
-
-        const follow = 0.20;
-
-
-        cursorX +=
-          (mouseX - cursorX) * follow;
-
-        cursorY +=
-          (mouseY - cursorY) * follow;
-
-
-        const dx =
-          mouseX - previousX;
-
-        const dy =
-          mouseY - previousY;
-
-
-        const speed =
-          Math.sqrt(dx * dx + dy * dy);
-
-
-        const stretch =
-          Math.min(
-            speed * 0.012,
-            0.28
-          );
-
-
-        const scaleX =
-          1 - stretch * 0.35;
-
-        const scaleY =
-          1 + stretch;
-
-
-        let angle = 0;
-
-
-        if (speed > 1.5) {
-
-          angle =
-            Math.atan2(dy, dx) *
-            180 /
-            Math.PI +
-            90;
-        }
-
-
-        cursor.style.transform = `
-          translate3d(
-            ${cursorX - 16}px,
-            ${cursorY - 16}px,
-            0
-          )
-          rotate(${angle}deg)
-          scale(${scaleX}, ${scaleY})
-        `;
-
-
-        if (speed > 9) {
-
-          createDroplet(
-            cursorX - dx * 0.25,
-            cursorY - dy * 0.25,
-            speed
-          );
-        }
-
-
-        previousX = mouseX;
-        previousY = mouseY;
-
-
-        requestAnimationFrame(animate);
-      }
-
-
-      animate();
-
-    })();
-  </script>
-
+  requestAnimationFrame(animate);
+})();
+</script>
 
 </body>
 
