@@ -340,7 +340,7 @@
       }
     }
 
-/* ---------- FLUID CURSOR ---------- */
+/* ---------- SOFT FLUID CURSOR ---------- */
 
 #fluid-cursor {
   display: none;
@@ -362,150 +362,30 @@
 
   #fluid-cursor {
     display: block;
-
     position: fixed;
     left: 0;
     top: 0;
-
     width: 32px;
     height: 32px;
-
     pointer-events: none;
     z-index: 99999;
-
     opacity: 0;
-
     will-change: transform;
   }
-
 
   .fluid-shape {
-    position: relative;
-
     width: 32px;
     height: 32px;
-
     transform-origin: 50% 50%;
-
     will-change: transform;
-
-    --tail-opacity: 0;
-    --tail-opacity-small: 0;
-    --tail-distance: 0px;
-    --tail-distance-small: 0px;
   }
-
 
   .fluid-shape img {
-    position: relative;
-    z-index: 2;
-
     display: block;
-
     width: 32px;
     height: 32px;
-
     user-select: none;
     -webkit-user-drag: none;
-  }
-
-
-  /* soft viscous tail */
-
-  .fluid-shape::before,
-  .fluid-shape::after {
-    content: "";
-
-    position: absolute;
-    left: 50%;
-
-    border-radius: 50%;
-
-    background: #3FA7F5;
-
-    pointer-events: none;
-
-    z-index: 1;
-  }
-
-
-  .fluid-shape::before {
-    width: 5px;
-    height: 5px;
-
-    top: 22px;
-
-    opacity: var(--tail-opacity);
-
-    transform:
-      translate(
-        -50%,
-        var(--tail-distance)
-      );
-  }
-
-
-  .fluid-shape::after {
-    width: 3px;
-    height: 3px;
-
-    top: 24px;
-
-    opacity: var(--tail-opacity-small);
-
-    transform:
-      translate(
-        -50%,
-        var(--tail-distance-small)
-      );
-  }
-
-
-  /* click ripple */
-
-  .cursor-ripple {
-    position: fixed;
-
-    width: 10px;
-    height: 10px;
-
-    border:
-      1.25px solid rgba(63, 167, 245, 0.55);
-
-    border-radius: 50%;
-
-    pointer-events: none;
-
-    z-index: 99997;
-
-    transform:
-      translate(-50%, -50%)
-      scale(1);
-
-    animation:
-      softRipple 520ms
-      cubic-bezier(0.2, 0.7, 0.2, 1)
-      forwards;
-  }
-
-
-  @keyframes softRipple {
-
-    0% {
-      opacity: 0.65;
-
-      transform:
-        translate(-50%, -50%)
-        scale(0.8);
-    }
-
-    100% {
-      opacity: 0;
-
-      transform:
-        translate(-50%, -50%)
-        scale(4.2);
-    }
   }
 }
 </style>
@@ -1115,122 +995,90 @@
   </div>
 
 
-<script>
-(() => {
-  const fine = matchMedia("(pointer: fine)").matches;
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (!fine || reduced) return;
+  <script>
+  (() => {
+    const fine = matchMedia("(pointer: fine)").matches;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!fine || reduced) return;
 
-  const cursor = document.getElementById("fluid-cursor");
-  const shape = cursor?.querySelector(".fluid-shape");
-  if (!cursor || !shape) return;
+    const cursor = document.getElementById("fluid-cursor");
+    const shape = cursor?.querySelector(".fluid-shape");
+    if (!cursor || !shape) return;
 
-  let mouseX = innerWidth / 2, mouseY = innerHeight / 2;
-  let cursorX = mouseX, cursorY = mouseY;
-  let rawVX = 0, rawVY = 0, smoothVX = 0, smoothVY = 0;
-  let lastX = mouseX, lastY = mouseY;
-  let lastPointerTime = performance.now(), lastMoveTime = performance.now();
-  let angle = 0, targetAngle = 0, visible = false;
-  let previousFrame = performance.now();
+    let x = innerWidth / 2, y = innerHeight / 2;
+    let lastX = x, lastY = y, lastTime = performance.now();
+    let vx = 0, vy = 0, smoothVX = 0, smoothVY = 0;
+    let scaleX = 1, scaleY = 1;
+    let lastMove = performance.now();
+    let visible = false;
 
-  document.addEventListener("pointermove", e => {
-    mouseX = e.clientX;
-    mouseY = e.clientY;
+    document.addEventListener("pointermove", e => {
+      const now = performance.now();
+      const dt = Math.max(8, Math.min(now - lastTime, 40));
+      const norm = 16.67 / dt;
 
-    const now = e.timeStamp || performance.now();
-    const dt = Math.max(8, Math.min(now - lastPointerTime, 40));
-    const norm = 16.67 / dt;
+      x = e.clientX;
+      y = e.clientY;
 
-    rawVX = (mouseX - lastX) * norm;
-    rawVY = (mouseY - lastY) * norm;
+      vx = (x - lastX) * norm;
+      vy = (y - lastY) * norm;
 
-    lastX = mouseX;
-    lastY = mouseY;
-    lastPointerTime = now;
-    lastMoveTime = performance.now();
+      lastX = x;
+      lastY = y;
+      lastTime = now;
+      lastMove = now;
 
-    if (!visible) {
-      cursorX = mouseX;
-      cursorY = mouseY;
+      if (!visible) {
+        cursor.style.opacity = "1";
+        visible = true;
+      }
+    });
+
+    document.addEventListener("mouseleave", () => {
+      cursor.style.opacity = "0";
+      visible = false;
+    });
+
+    document.addEventListener("mouseenter", () => {
       cursor.style.opacity = "1";
-      visible = true;
+    });
+
+    function animate() {
+      const now = performance.now();
+
+      if (now - lastMove > 25) {
+        vx *= 0.72;
+        vy *= 0.72;
+      }
+
+      smoothVX += (vx - smoothVX) * 0.18;
+      smoothVY += (vy - smoothVY) * 0.18;
+
+      const dx = Math.abs(smoothVX) < 0.7 ? 0 : Math.abs(smoothVX);
+      const dy = Math.abs(smoothVY) < 0.7 ? 0 : Math.abs(smoothVY);
+
+      const pullX = Math.min(dx * 0.004, 0.055);
+      const pullY = Math.min(dy * 0.004, 0.055);
+
+      const targetX = 1 + pullX - pullY * 0.22;
+      const targetY = 1 + pullY - pullX * 0.22;
+
+      scaleX += (targetX - scaleX) * 0.14;
+      scaleY += (targetY - scaleY) * 0.14;
+
+      cursor.style.transform =
+        `translate3d(${x - 16}px, ${y - 16}px, 0)`;
+
+      shape.style.transform =
+        `scale(${scaleX}, ${scaleY})`;
+
+      requestAnimationFrame(animate);
     }
-  });
-
-  document.addEventListener("mouseleave", () => {
-    cursor.style.opacity = "0";
-    visible = false;
-  });
-
-  document.addEventListener("mouseenter", () => {
-    cursor.style.opacity = "1";
-  });
-
-  document.addEventListener("pointerdown", e => {
-    const ripple = document.createElement("span");
-    ripple.className = "cursor-ripple";
-    ripple.style.left = e.clientX + "px";
-    ripple.style.top = e.clientY + "px";
-    document.body.appendChild(ripple);
-    ripple.addEventListener("animationend", () => ripple.remove());
-  });
-
-  function smoothAngle(current, target, amount) {
-    let diff = target - current;
-    diff = Math.atan2(Math.sin(diff), Math.cos(diff));
-    return current + diff * amount;
-  }
-
-  function animate(now) {
-    const delta = Math.min((now - previousFrame) / 1000, 0.05);
-    previousFrame = now;
-
-    const follow = 1 - Math.exp(-20 * delta);
-    cursorX += (mouseX - cursorX) * follow;
-    cursorY += (mouseY - cursorY) * follow;
-
-    if (now - lastMoveTime > 22) {
-      rawVX *= 0.78;
-      rawVY *= 0.78;
-    }
-
-    smoothVX += (rawVX - smoothVX) * 0.16;
-    smoothVY += (rawVY - smoothVY) * 0.16;
-
-    const speed = Math.hypot(smoothVX, smoothVY);
-
-    if (speed > 2) {
-      targetAngle = Math.atan2(smoothVY, smoothVX) + Math.PI / 2;
-    } else if (speed < 0.35) {
-      targetAngle = 0;
-    }
-
-    angle = smoothAngle(angle, targetAngle, 0.10);
-
-    const activeSpeed = Math.max(0, speed - 1.5);
-    const stretch = Math.min(activeSpeed * 0.016, 0.18);
-    const scaleX = 1 - stretch * 0.22;
-    const scaleY = 1 + stretch;
-
-    const tail = Math.max(0, Math.min((speed - 4) / 11, 1));
-
-    shape.style.setProperty("--tail-opacity", tail * 0.38);
-    shape.style.setProperty("--tail-opacity-small", tail * 0.22);
-    shape.style.setProperty("--tail-distance", (1 + tail * 7) + "px");
-    shape.style.setProperty("--tail-distance-small", (3 + tail * 11) + "px");
-
-    cursor.style.transform =
-      `translate3d(${cursorX - 16}px, ${cursorY - 16}px, 0)`;
-
-    shape.style.transform =
-      `rotate(${angle}rad) scale(${scaleX}, ${scaleY})`;
 
     requestAnimationFrame(animate);
-  }
+  })();
+  </script>
 
-  requestAnimationFrame(animate);
-})();
-</script>
 
 </body>
 
