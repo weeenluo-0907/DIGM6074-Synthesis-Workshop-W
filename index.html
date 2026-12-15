@@ -1027,6 +1027,7 @@
 
   let scaleX = 1, scaleY = 1;
   let lastMove = 0;
+  let birdPopStart = 0;
   let started = false;
 
 
@@ -1055,6 +1056,8 @@
     scaleY = 1;
 
     shape.style.transform = "scale(1, 1)";
+    if (mode === "bird") {
+      birdPopStart = performance.now();
   }
 
 
@@ -1195,15 +1198,34 @@
         remain stable for now.
         Step 3 will add its short pop animation.
       */
-      else if (cursorMode === "bird") {
+    else if (cursorMode === "bird") {
+      const t = performance.now() - birdPopStart;
 
-        scaleX +=
-          (1 - scaleX) * 0.35;
+      let targetX = 1;
+      let targetY = 1;
 
-        scaleY +=
-          (1 - scaleY) * 0.35;
-
+      if (t < 70) {
+        /* first: tiny squat */
+        const p = t / 70;
+        targetX = 1 + 0.10 * p;
+        targetY = 1 - 0.10 * p;
       }
+      else if (t < 140) {
+        /* then: little upward pop */
+        const p = (t - 70) / 70;
+        targetX = 1.10 - 0.14 * p;
+        targetY = 0.90 + 0.18 * p;
+      }
+      else if (t < 220) {
+        /* settle back */
+        const p = (t - 140) / 80;
+        targetX = 0.96 + 0.04 * p;
+        targetY = 1.08 - 0.08 * p;
+      }
+
+      scaleX += (targetX - scaleX) * 0.42;
+      scaleY += (targetY - scaleY) * 0.42;
+    }
 
 
       /* cursor position */
