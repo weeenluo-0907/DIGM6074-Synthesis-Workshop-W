@@ -376,7 +376,7 @@
   .fluid-shape {
     width: 32px;
     height: 32px;
-    transform-origin: 50% 50%;
+    transform-origin: 50% 62%;
     will-change: transform;
   }
 
@@ -1077,15 +1077,15 @@
       const vertical = ay / total;
 
       const amount = Math.min(
-        Math.hypot(smoothVX, smoothVY) * 0.018,
-        0.12
+        Math.hypot(smoothVX, smoothVY) * 0.028,
+        0.26
       );
 
       const targetScaleX =
-        1 + amount * (0.85 * horizontal - 0.35 * vertical);
+        1 + amount * (0.90 * horizontal - 0.50 * vertical);
 
       const targetScaleY =
-        1 + amount * (0.85 * vertical - 0.35 * horizontal);
+        1 + amount * (0.90 * vertical - 0.50 * horizontal);
 
       scaleX += (targetScaleX - scaleX) * 0.25;
       scaleY += (targetScaleY - scaleY) * 0.25;
