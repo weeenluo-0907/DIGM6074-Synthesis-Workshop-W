@@ -1003,7 +1003,20 @@
 
   const cursor = document.getElementById("fluid-cursor");
   const shape = cursor?.querySelector(".fluid-shape");
-  if (!cursor || !shape) return;
+  const cursorImage = cursor?.querySelector(".fluid-shape img");
+
+  if (!cursor || !shape || !cursorImage) return;
+
+  const DROP_SRC = "assets/cursors/drop.svg";
+  const BIRD_SRC = "assets/cursors/bird.svg";
+
+  /* preload cursor images so the first switch does not flicker */
+  [DROP_SRC, BIRD_SRC].forEach(src => {
+    const preload = new Image();
+    preload.src = src;
+  });
+
+  let cursorMode = "drop";
 
   let mouseX = 0, mouseY = 0;
   let lastX = 0, lastY = 0;
@@ -1015,6 +1028,37 @@
   let scaleX = 1, scaleY = 1;
   let lastMove = 0;
   let started = false;
+
+
+  /* ---------- CURSOR MODE ---------- */
+
+  function setCursorMode(mode) {
+    if (cursorMode === mode) return;
+
+    cursorMode = mode;
+
+    cursorImage.src =
+      mode === "bird"
+        ? BIRD_SRC
+        : DROP_SRC;
+
+    /*
+      Reset movement energy when changing character.
+      This prevents the bird from inheriting the water drop's deformation.
+    */
+    rawVX = 0;
+    rawVY = 0;
+    smoothVX = 0;
+    smoothVY = 0;
+
+    scaleX = 1;
+    scaleY = 1;
+
+    shape.style.transform = "scale(1, 1)";
+  }
+
+
+  /* ---------- POINTER MOVEMENT ---------- */
 
   document.addEventListener("pointermove", e => {
     const now = performance.now();
@@ -1040,7 +1084,11 @@
     mouseX = e.clientX;
     mouseY = e.clientY;
 
-    const dt = Math.max(8, Math.min(now - lastTime, 40));
+    const dt = Math.max(
+      8,
+      Math.min(now - lastTime, 40)
+    );
+
     const norm = 16.67 / dt;
 
     rawVX = (mouseX - lastX) * norm;
@@ -1048,50 +1096,127 @@
 
     lastX = mouseX;
     lastY = mouseY;
+
     lastTime = now;
     lastMove = now;
   });
+
 
   document.addEventListener("mouseleave", () => {
     cursor.style.opacity = "0";
     started = false;
   });
 
+
+  /* ---------- LINK → BIRD ---------- */
+
+  document
+    .querySelectorAll("a, button")
+    .forEach(element => {
+
+      element.addEventListener("pointerenter", () => {
+        setCursorMode("bird");
+      });
+
+      element.addEventListener("pointerleave", () => {
+        setCursorMode("drop");
+      });
+
+    });
+
+
+  /* ---------- ANIMATION ---------- */
+
   function animate() {
     if (started) {
-      const now = performance.now();
 
-      if (now - lastMove > 20) {
-        rawVX *= 0.80;
-        rawVY *= 0.80;
+      /*
+        WATER DROP:
+        movement velocity controls soft deformation
+      */
+      if (cursorMode === "drop") {
+
+        const now = performance.now();
+
+        if (now - lastMove > 20) {
+          rawVX *= 0.80;
+          rawVY *= 0.80;
+        }
+
+        smoothVX +=
+          (rawVX - smoothVX) * 0.22;
+
+        smoothVY +=
+          (rawVY - smoothVY) * 0.22;
+
+        const ax = Math.abs(smoothVX);
+        const ay = Math.abs(smoothVY);
+
+        const total =
+          ax + ay + 0.001;
+
+        const horizontal =
+          ax / total;
+
+        const vertical =
+          ay / total;
+
+        const amount = Math.min(
+          Math.hypot(smoothVX, smoothVY) * 0.034,
+          0.30
+        );
+
+        const targetScaleX =
+          1 +
+          amount *
+          (
+            0.90 * horizontal -
+            0.50 * vertical
+          );
+
+        const targetScaleY =
+          1 +
+          amount *
+          (
+            0.90 * vertical -
+            0.50 * horizontal
+          );
+
+        scaleX +=
+          (targetScaleX - scaleX) * 0.25;
+
+        scaleY +=
+          (targetScaleY - scaleY) * 0.25;
+
       }
 
-      smoothVX += (rawVX - smoothVX) * 0.22;
-      smoothVY += (rawVY - smoothVY) * 0.22;
+      /*
+        BIRD:
+        remain stable for now.
+        Step 3 will add its short pop animation.
+      */
+      else if (cursorMode === "bird") {
 
-      const ax = Math.abs(smoothVX);
-      const ay = Math.abs(smoothVY);
-      const total = ax + ay + 0.001;
+        scaleX +=
+          (1 - scaleX) * 0.35;
 
-      const horizontal = ax / total;
-      const vertical = ay / total;
+        scaleY +=
+          (1 - scaleY) * 0.35;
 
-      const amount = Math.min(
-        Math.hypot(smoothVX, smoothVY) * 0.34,
-        0.30
-      );
+      }
 
-      const targetScaleX =
-        1 + amount * (0.90 * horizontal - 0.50 * vertical);
 
-      const targetScaleY =
-        1 + amount * (0.90 * vertical - 0.50 * horizontal);
-
-      scaleX += (targetScaleX - scaleX) * 0.25;
-      scaleY += (targetScaleY - scaleY) * 0.25;
+      /* cursor position */
 
       cursor.style.transform =
-        `translate3d(${mouseX - 16}px, ${mouseY - 16}px, 0)`;
+        `translate3d(
+          ${mouseX - 16}px,
+          ${mouseY - 16}px,
+          0
+        )`;
+
+
+      /* character shape */
 
       shape.style.transform =
         `scale(${scaleX}, ${scaleY})`;
@@ -1101,6 +1226,7 @@
   }
 
   requestAnimationFrame(animate);
+
 })();
 </script>
  
