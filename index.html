@@ -150,6 +150,43 @@
       text-transform: uppercase;
     }
 
+   /* ---------- HERO MEDIA ---------- */
+
+.hero-media {
+  width: 68%;
+  margin: 58px 0 52px auto;
+}
+
+.hero-media-frame {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background: #e7e5de;
+}
+
+.hero-media-frame img,
+.hero-media-frame video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.hero-media-caption {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  margin-top: 9px;
+
+  color: var(--muted);
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 10px;
+  line-height: 1.4;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+}
+   
+
     /* ---------- SECTIONS ---------- */
 
     section {
@@ -297,6 +334,15 @@
         padding: 65px 0 80px;
       }
 
+     .hero-media {
+       width: 100%;
+       margin: 42px 0 44px;
+      }
+
+     .hero-media-frame {
+       aspect-ratio: 4 / 3;
+     }
+
       .hero-meta {
         grid-template-columns: 1fr;
         gap: 28px;
@@ -426,11 +472,29 @@
           2026 / RESEARCH + PRACTICE
         </div>
 
-        <h1>
+        <h1 class="nest-zone">
            <span class="title-fr">Résonance /</span>
            <span class="title-cn" lang="zh-Hans">回响</span>
         </h1>
 
+          <figure class="hero-media nest-zone">
+
+     <div class="hero-media-frame">
+
+       <img
+         src="assets/media/hero.jpg"
+         alt="Résonance project study">
+
+     </div>
+
+     <figcaption class="hero-media-caption">
+       <span>Current Project Study</span>
+       <span>2026</span>
+     </figcaption>
+
+   </figure>
+       
+       
         <div class="hero-meta">
 
          <p>
@@ -1009,9 +1073,10 @@
 
   const DROP_SRC = "assets/cursors/drop.svg";
   const BIRD_SRC = "assets/cursors/bird.svg";
+  const NEST_SRC = "assets/cursors/nest.svg";
 
-  /* preload cursor images so the first switch does not flicker */
-  [DROP_SRC, BIRD_SRC].forEach(src => {
+  /* preload all cursor characters */
+  [DROP_SRC, BIRD_SRC, NEST_SRC].forEach(src => {
     const preload = new Image();
     preload.src = src;
   });
@@ -1027,7 +1092,10 @@
 
   let scaleX = 1, scaleY = 1;
   let lastMove = 0;
+
   let birdPopStart = 0;
+  let nestSettleStart = 0;
+
   let started = false;
 
 
@@ -1038,14 +1106,20 @@
 
     cursorMode = mode;
 
-    cursorImage.src =
-      mode === "bird"
-        ? BIRD_SRC
-        : DROP_SRC;
+    if (mode === "bird") {
+      cursorImage.src = BIRD_SRC;
+    }
+    else if (mode === "nest") {
+      cursorImage.src = NEST_SRC;
+    }
+    else {
+      cursorImage.src = DROP_SRC;
+    }
 
     /*
       Reset movement energy when changing character.
-      This prevents the bird from inheriting the water drop's deformation.
+      Water, bird and nest should not inherit deformation
+      from the previous state.
     */
     rawVX = 0;
     rawVY = 0;
@@ -1056,9 +1130,22 @@
     scaleY = 1;
 
     shape.style.transform = "scale(1, 1)";
+
     if (mode === "bird") {
       birdPopStart = performance.now();
-  }
+    }
+
+    if (mode === "nest") {
+      nestSettleStart = performance.now();
+
+      /*
+        Nest begins slightly smaller,
+        then gently settles into place.
+      */
+      scaleX = 0.94;
+      scaleY = 0.94;
+      shape.style.transform = "scale(0.94, 0.94)";
+    }
   }
 
 
@@ -1112,7 +1199,7 @@
   });
 
 
-  /* ---------- LINK → BIRD ---------- */
+  /* ---------- LINKS / BUTTONS → BIRD ---------- */
 
   document
     .querySelectorAll("a, button")
@@ -1123,6 +1210,48 @@
       });
 
       element.addEventListener("pointerleave", () => {
+
+        /*
+          If a clickable object is inside a Nest zone,
+          return to Nest when leaving that object.
+        */
+        if (element.closest(".nest-zone")) {
+          setCursorMode("nest");
+        }
+        else {
+          setCursorMode("drop");
+        }
+
+      });
+
+    });
+
+
+  /* ---------- TITLE / ARTWORK → NEST ---------- */
+
+  document
+    .querySelectorAll(".nest-zone")
+    .forEach(element => {
+
+      element.addEventListener("pointerenter", e => {
+
+        /*
+          Clickable elements always have priority:
+          Bird should not be overwritten by Nest.
+        */
+        if (e.target.closest("a, button")) return;
+
+        setCursorMode("nest");
+      });
+
+      element.addEventListener("pointerleave", e => {
+
+        /*
+          Ignore movement between children inside
+          the same Nest zone.
+        */
+        if (element.contains(e.relatedTarget)) return;
+
         setCursorMode("drop");
       });
 
@@ -1136,7 +1265,7 @@
 
       /*
         WATER DROP:
-        movement velocity controls soft deformation
+        pointer velocity controls soft deformation.
       */
       if (cursorMode === "drop") {
 
@@ -1191,52 +1320,91 @@
 
         scaleY +=
           (targetScaleY - scaleY) * 0.25;
-
       }
+
 
       /*
         BIRD:
-        remain stable for now.
-        Step 3 will add its short pop animation.
+        tiny squat → pop → settle.
       */
-    else if (cursorMode === "bird") {
-      const t = performance.now() - birdPopStart;
+      else if (cursorMode === "bird") {
 
-      let targetX = 1;
-      let targetY = 1;
+        const t =
+          performance.now() - birdPopStart;
 
-      if (t < 70) {
-        /* first: tiny squat */
-        const p = t / 70;
-        targetX = 1 + 0.10 * p;
-        targetY = 1 - 0.10 * p;
-      }
-      else if (t < 140) {
-        /* then: little upward pop */
-        const p = (t - 70) / 70;
-        targetX = 1.10 - 0.14 * p;
-        targetY = 0.90 + 0.18 * p;
-      }
-      else if (t < 220) {
-        /* settle back */
-        const p = (t - 140) / 80;
-        targetX = 0.96 + 0.04 * p;
-        targetY = 1.08 - 0.08 * p;
+        let targetX = 1;
+        let targetY = 1;
+
+        if (t < 70) {
+          const p = t / 70;
+
+          targetX = 1 + 0.10 * p;
+          targetY = 1 - 0.10 * p;
+        }
+
+        else if (t < 140) {
+          const p =
+            (t - 70) / 70;
+
+          targetX = 1.10 - 0.14 * p;
+          targetY = 0.90 + 0.18 * p;
+        }
+
+        else if (t < 220) {
+          const p =
+            (t - 140) / 80;
+
+          targetX = 0.96 + 0.04 * p;
+          targetY = 1.08 - 0.08 * p;
+        }
+
+        scaleX +=
+          (targetX - scaleX) * 0.42;
+
+        scaleY +=
+          (targetY - scaleY) * 0.42;
       }
 
-      scaleX += (targetX - scaleX) * 0.42;
-      scaleY += (targetY - scaleY) * 0.42;
-    }
+
+      /*
+        NEST:
+        gently arrives, slightly overshoots,
+        then becomes completely still.
+      */
+      else if (cursorMode === "nest") {
+
+        const t =
+          performance.now() - nestSettleStart;
+
+        let targetScale = 1;
+
+        if (t < 110) {
+          const p = t / 110;
+
+          targetScale =
+            0.94 + 0.09 * p;
+        }
+
+        else if (t < 230) {
+          const p =
+            (t - 110) / 120;
+
+          targetScale =
+            1.03 - 0.03 * p;
+        }
+
+        scaleX +=
+          (targetScale - scaleX) * 0.30;
+
+        scaleY +=
+          (targetScale - scaleY) * 0.30;
+      }
 
 
       /* cursor position */
 
       cursor.style.transform =
-        `translate3d(
-          ${mouseX - 16}px,
-          ${mouseY - 16}px,
-          0
-        )`;
+        `translate3d(${mouseX - 16}px, ${mouseY - 16}px, 0)`;
 
 
       /* character shape */
