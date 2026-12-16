@@ -1,66 +1,163 @@
 <svg xmlns="http://www.w3.org/2000/svg"
      width="32"
      height="32"
-     viewBox="2.5 5.5 27 22">
+     viewBox="4 5 24 23">
 
-  <!-- compact robin nest -->
+  <!-- ==================================================
+       01. MAIN NEST BODY
+       Long, soft pouch-like silhouette.
+       Slightly asymmetric so it feels organic rather than
+       like a geometric icon.
+       ================================================== -->
+
   <path
-    d="M4.6 13.9
-       C7.3 10.7 11.4 9.2 15.8 10.0
-       C20.3 9.0 24.6 10.5 27.3 14.1
-       C25.8 18.6 21.6 21.7 16.1 22.4
-       C10.8 22.2 6.6 19.4 4.6 13.9Z"
-    fill="#9B8E79"/>
+    d="M7.0 11.9
+       C8.5 9.7 11.1 8.7 13.7 8.9
+       C15.5 8.0 18.4 8.1 20.6 9.1
+       C23.1 10.2 24.6 12.3 24.7 14.7
 
-  <!-- inner hollow -->
+       C24.4 17.8 23.0 21.0 20.7 23.7
+       C19.1 25.5 17.2 26.7 15.4 27.4
+
+       C13.2 26.5 11.3 25.0 9.9 23.0
+       C8.0 20.3 6.8 16.3 7.0 11.9Z"
+    fill="#8D8272"/>
+
+
+  <!-- ==================================================
+       02. INNER OPENING
+       Dark cavity gives the feeling that the nest is deep,
+       soft, and able to hold something inside.
+       ================================================== -->
+
   <path
-    d="M6.6 13.7
-       C9.2 11.7 12.5 11.0 15.7 11.6
-       C19.0 10.9 22.3 11.7 25.2 13.9
-       C22.7 15.4 19.7 16.1 16.1 16.2
-       C12.8 16.2 9.4 15.5 6.6 13.7Z"
-    fill="#73695C"/>
+    d="M8.8 12.2
+       C10.7 10.6 13.1 10.0 15.3 10.4
+       C17.8 9.7 20.7 10.5 22.8 12.5
+       C20.9 13.9 18.5 14.5 15.7 14.6
+       C12.8 14.6 10.4 13.9 8.8 12.2Z"
+    fill="#625B51"/>
 
-  <!-- subtle woven bands -->
+
+  <!-- ==================================================
+       03. ROBIN EGGS
+       Small blue accents.
+       Their colour connects this nest visually to the
+       American Robin without making the whole nest literal.
+       ================================================== -->
+
+  <ellipse
+    cx="13.5"
+    cy="11.7"
+    rx="1.55"
+    ry="2.0"
+    fill="#72C7D7"
+    transform="rotate(-10 13.5 11.7)"/>
+
+  <ellipse
+    cx="17.8"
+    cy="11.5"
+    rx="1.55"
+    ry="2.0"
+    fill="#72C7D7"
+    transform="rotate(9 17.8 11.5)"/>
+
+
+  <!-- ==================================================
+       04. SOFT FRONT EDGE
+       A small foreground lip partially holds the eggs.
+       This creates depth without turning the nest into
+       a conventional bowl shape.
+       ================================================== -->
+
   <path
-    d="M7.2 17.2
-       C10.2 18.7 21.5 18.9 24.7 17.1
+    d="M8.5 13.4
+       C10.8 14.6 13.2 15.0 15.8 15.0
+       C18.6 15.0 21.0 14.5 23.1 13.3
+       C22.8 14.4 22.4 15.3 21.9 16.1
+       C19.9 16.8 18.0 17.1 15.8 17.1
+       C13.6 17.1 11.3 16.7 9.3 16.0
+       C8.9 15.2 8.6 14.4 8.5 13.4Z"
+    fill="#7A7062"/>
 
-       M9.0 19.6
-       C12.0 20.7 19.6 20.9 22.4 19.6"
+
+  <!-- ==================================================
+       05. SUBTLE FIBRE TRACE
+       Only one internal curved strand.
+       This suggests woven / fibrous material without adding
+       regular decorative lines.
+       ================================================== -->
+
+  <path
+    d="M10.2 19.7
+       C12.6 21.0 18.9 21.4 21.3 19.9"
     fill="none"
-    stroke="#C0B39C"
-    stroke-width="1.15"
-    stroke-linecap="round"
-    opacity="0.90"/>
-
-  <!-- loose fibres -->
-  <path
-    d="M6.3 13.1
-       C5.4 11.8 5.5 10.5 6.4 9.5
-
-       M24.9 13.2
-       C26.2 11.8 26.6 10.7 26.2 9.7"
-    fill="none"
-    stroke="#827766"
-    stroke-width="1.0"
+    stroke="#B3A794"
+    stroke-width="0.95"
     stroke-linecap="round"/>
 
-  <!-- robin eggs -->
-  <ellipse
-    cx="13.7"
-    cy="12.8"
-    rx="1.65"
-    ry="2.1"
-    fill="#72C7D7"
-    transform="rotate(-11 13.7 12.8)"/>
 
-  <ellipse
-    cx="18.1"
-    cy="12.7"
-    rx="1.65"
-    ry="2.1"
-    fill="#72C7D7"
-    transform="rotate(9 18.1 12.7)"/>
+  <!-- ==================================================
+       06. FUZZY SIDE FIBRES
+       Short irregular strands break the clean silhouette.
+       These are the main "毛毛的" details.
+       ================================================== -->
+
+  <!-- upper left fibre -->
+  <path
+    d="M7.7 10.8
+       C6.8 9.4 6.9 8.1 7.7 7.1"
+    fill="none"
+    stroke="#7D7365"
+    stroke-width="0.85"
+    stroke-linecap="round"/>
+
+  <!-- left middle fibre -->
+  <path
+    d="M7.1 15.4
+       C5.9 15.0 5.3 14.3 5.2 13.5"
+    fill="none"
+    stroke="#7D7365"
+    stroke-width="0.8"
+    stroke-linecap="round"/>
+
+  <!-- right upper fibre -->
+  <path
+    d="M23.8 11.2
+       C25.1 10.1 25.5 9.0 25.1 7.9"
+    fill="none"
+    stroke="#7D7365"
+    stroke-width="0.85"
+    stroke-linecap="round"/>
+
+  <!-- right middle fibre -->
+  <path
+    d="M24.3 16.2
+       C25.5 16.0 26.3 15.4 26.7 14.6"
+    fill="none"
+    stroke="#7D7365"
+    stroke-width="0.8"
+    stroke-linecap="round"/>
+
+
+  <!-- ==================================================
+       07. LOWER FUZZ
+       Very small loose fibres at the rounded bottom.
+       They make the pouch feel soft rather than manufactured.
+       ================================================== -->
+
+  <path
+    d="M13.1 26.2
+       C12.7 27.1 12.7 27.8 13.0 28.4
+
+       M16.0 27.2
+       C15.8 28.0 16.0 28.5 16.4 28.9
+
+       M18.4 26.0
+       C18.8 26.8 18.8 27.5 18.5 28.1"
+    fill="none"
+    stroke="#7D7365"
+    stroke-width="0.75"
+    stroke-linecap="round"/>
 
 </svg>
